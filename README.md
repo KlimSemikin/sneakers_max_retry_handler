@@ -30,8 +30,15 @@ initialize your worker with the Maxretry handler, pass arguments for retry and e
 class MyWorker
    from_queue 'audit_service', {
       handler: SneakersMaxRetryHandler::Maxretry,
+      retry_setup: false,
       retry_arguments: { 'x-queue-type': 'quorum' },
-      error_arguments: { 'x-queue-type': 'quorum' }
+      error_arguments: { 'x-queue-type': 'quorum' },
    }
 end
 ```
+
+## Retry setup
+
+- `retry_setup` defaults to `true`. Set it to `false` to skip declaring retry and error queues, exchanges, and their bindings when a handler starts.
+- `SneakersMaxRetryHandler::Maxretry.setup(channel, options)` declares shared resources before workers subscribe. Pass `retry_exchange`, `retry_error_exchange`, and `retry_requeue_exchange` explicitly. Use the same options for the workers.
+- Set `retry_requeue_exchange: ''` to return expired messages through RabbitMQ's default exchange without an explicit queue binding. The routing key must match the destination queue name. With a named requeue exchange, the handler still binds the worker queue using `retry_routing_key` (default `#`).
